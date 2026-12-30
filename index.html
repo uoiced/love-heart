@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Для тебя</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f28aaa;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+#scene{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 48%,rgba(106,0,35,.18),transparent 48%)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#heart{position:relative;width:min(88vw,560px);height:min(88vw,560px);max-height:70vh;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 15px rgba(255,35,105,.35));}
+#heartText{width:100%;text-align:center;white-space:pre;line-height:1.32;font-size:clamp(8px,2.1vw,13px);font-weight:700;letter-spacing:.7px;color:#b43d68;text-shadow:0 0 5px #ff367c,0 0 12px rgba(255,40,115,.55);opacity:0;transform:scale(.94);transition:opacity 1s,transform 1.5s}
+#heartText.show{opacity:1;transform:scale(1);animation:pulse 2.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:brightness(.88);transform:scale(1)}50%{filter:brightness(1.35);transform:scale(1.018)}}
+#code{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:min(76vw,480px);height:160px;border:1px solid #292929;border-radius:20px;background:rgba(10,12,15,.94);box-shadow:0 0 22px #000,0 0 10px rgba(255,30,100,.08);overflow:hidden;opacity:0;transition:opacity 1.2s}
+#code.show{opacity:1}
+.top{height:42px;border-bottom:1px solid #292929;display:flex;align-items:center;padding:0 14px;gap:8px;color:#b8b8b8;font-size:12px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ef5360}.dot:nth-child(2){background:#efb33d}.dot:nth-child(3){background:#27bd58}
+.top span:last-child{margin:auto}
+pre{margin:14px 22px;color:#a8b2b9;font-size:clamp(9px,2.5vw,12px);line-height:1.8}
+pre em{font-style:normal;color:#e67a9e}
+#start{position:absolute;z-index:5;border:1px solid rgba(255,110,155,.45);border-radius:999px;padding:15px 24px;background:#160711;color:#ffd3e1;font-size:16px;box-shadow:0 0 25px rgba(255,35,110,.25)}
+#start.hide{display:none}
+#hint{position:absolute;bottom:4%;font:12px Arial;color:#76505d;opacity:.8}
+</style>
+</head>
+<body>
+<div id="scene">
+<canvas id="stars"></canvas>
+<button id="start">Открыть ❤️</button>
+<div id="heart"><div id="heartText"></div></div>
+<div id="code"><div class="top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>bloom.py — main()</span></div><pre>7   k, length = <em>LAYERS</em>[layer]
+8   phi = 2 * math.pi * i / k
+9   tilt = mix(0.06, 0.30 + layer * 0.21, t)
+10  a = tilt + <em>curl</em>(layer, bloom) * u * u
+11  width = length * math.sin(math.pi * u)</pre></div>
+<div id="hint">сделано с любовью</div>
+</div>
+<script>
+const phrase='я для тебя';
+const rows=[
+'          ♥ ♥',
+'       ♥ ♥ ♥ ♥ ♥',
+'     ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'   ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'  ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+' ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+' ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+' ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'  ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'   ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'     ♥ ♥ ♥ ♥ ♥ ♥ ♥',
+'       ♥ ♥ ♥ ♥ ♥',
+'          ♥ ♥',
+'            ♥'
+];
+const lines=rows.map((r,i)=>{let n=(r.match(/♥/g)||[]).length;return r.replace(/♥/g,phrase).replaceAll(' ', ' ')}).join('\n');
+const heartText=document.getElementById('heartText');
+const canvas=document.getElementById('stars'),ctx=canvas.getContext('2d');
+let particles=[];
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);particles=Array.from({length:65},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.5+.3,a:Math.random()*.55+.12,s:Math.random()*.22+.05}))}
+function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);for(const p of particles){p.y-=p.s;if(p.y<0){p.y=innerHeight;p.x=Math.random()*innerWidth}ctx.fillStyle=`rgba(255,115,160,${p.a})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}requestAnimationFrame(draw)}
+addEventListener('resize',resize);resize();draw();
+document.getElementById('start').addEventListener('click',()=>{
+ document.getElementById('start').classList.add('hide');
+ const width=innerWidth<420?25:35;
+ let output='';
+ for(let y=0;y<27;y++){
+  let line='';
+  for(let x=0;x<width;x++){
+   const nx=(x-width/2)/(width/2),ny=(y-13)/13;
+   const inside=Math.pow(nx*nx+ny*ny-1,3)-nx*nx*Math.pow(ny,3)<=0;
+   line+=inside?(phrase+' · '):' ';
+  }
+  output+=line.trimEnd()+'\n';
+ }
+ heartText.textContent=output;
+ setTimeout(()=>heartText.classList.add('show'),80);
+ setTimeout(()=>document.getElementById('code').classList.add('show'),1800);
+});
+</script>
+</body></html>
