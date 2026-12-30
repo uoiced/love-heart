@@ -1,141 +1,398 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#050207">
-<title>Я тебя люблю ❤️</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #050207; color: #ffd5e4;
-    font-family: Arial, sans-serif;
-  }
-  #scene {
-    position: fixed; inset: 0; overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 50% 48%, rgba(116, 0, 48, .24), transparent 68%);
-  }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #heart { z-index: 1; }
-  #start {
-    position: absolute; z-index: 2; left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
-    border: 1px solid rgba(255, 130, 177, .7); border-radius: 999px;
-    padding: 15px 26px; background: rgba(36, 5, 23, .94);
-    color: #ffe2ed; font-size: 17px; font-weight: 600;
-    box-shadow: 0 0 28px rgba(255, 35, 115, .3);
-    -webkit-tap-highlight-color: transparent;
-  }
-  #start.hidden { display: none; }
-  #hint {
-    position: absolute; z-index: 1; bottom: max(22px, env(safe-area-inset-bottom));
-    width: 100%; text-align: center; color: rgba(255, 180, 207, .52);
-    font-size: 12px; letter-spacing: 1px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Букет лилий</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .caption {
+      position: fixed;
+      bottom: 8%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.55);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: clamp(16px, 4.2vw, 22px);
+      letter-spacing: 0.5px;
+      pointer-events: none;
+      opacity: 0;
+      animation: fadeIn 2s ease 2.2s forwards;
+      text-shadow: 0 0 12px rgba(255, 180, 210, 0.35);
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+  </style>
 </head>
 <body>
-<div id="scene">
-  <canvas id="heart"></canvas>
-  <canvas id="stars"></canvas>
-  <button id="start">Открыть ❤️</button>
-  <div id="hint">сделано с любовью</div>
-</div>
-<script>
-(() => {
-  const heartCanvas = document.getElementById('heart');
-  const hctx = heartCanvas.getContext('2d');
-  const starCanvas = document.getElementById('stars');
-  const sctx = starCanvas.getContext('2d');
-  const button = document.getElementById('start');
-  let W = 0, H = 0, dpr = 1, points = [], stars = [], started = false, startTime = 0;
+  <canvas id="canvas"></canvas>
+  <div class="caption">Нежность в каждом символе.</div>
 
-  function heartInside(x, y) {
-    const a = x*x + y*y - 1;
-    return a*a*a - x*x*y*y*y <= 0;
-  }
-
-  function resize() {
-    const rect = document.getElementById('scene').getBoundingClientRect();
-    W = rect.width; H = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    for (const c of [heartCanvas, starCanvas]) {
-      c.width = Math.round(W*dpr); c.height = Math.round(H*dpr);
-      c.style.width = W+'px'; c.style.height = H+'px';
-      c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  <script>
+    // Инициализация Telegram WebApp (если открыто через бота)
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
     }
-    buildPoints();
-    stars = Array.from({length: 65}, () => ({
-      x: Math.random()*W, y: Math.random()*H,
-      r: Math.random()*1.4+.3, a: Math.random()*.45+.12,
-      speed: Math.random()*.22+.05
-    }));
-    if (started) drawHeart(1);
-  }
 
-  function buildPoints() {
-    points = [];
-    const size = Math.min(W*.78, H*.62, 430);
-    const sx = size/32, sy = size/32;
-    const step = W < 380 ? 17 : 19;
-    const phrase = 'я тебя люблю';
-    for (let py = -15; py <= 15; py += step/Math.max(sx,1)) {
-      for (let px = -16; px <= 16; px += step/Math.max(sy,1)) {
-        const nx = px/16, ny = -py/16;
-        if (heartInside(nx, ny)) {
-          points.push({x: W/2 + px*sx, y: H/2 + py*sy, text: phrase});
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Настройки
+    const PHRASE = 'Я ЛЮБЛЮ ТЕБЯ ';
+    const LETTERS = [...PHRASE.replace(/\s+/g, '')]; // Используем буквы без пустых пробелов
+    const CAMERA = { distance: 14, pitch: 0.25 };
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function mix(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function randomChar(idx) {
+      return LETTERS[idx % LETTERS.length];
+    }
+
+    // Генерация 3D-букета лилий
+    const points = [];
+    let charIndex = 0;
+
+    function addPoint(x, y, z, anchor, color, start, end, size = 1, material = 0) {
+      points.push({
+        x, y, z,
+        ax: anchor.x,
+        ay: anchor.y,
+        az: anchor.z,
+        color,
+        char: randomChar(charIndex++),
+        start,
+        end,
+        size,
+        material, // 0 - стебель/листья, 1 - лепестки, 2 - пыльца/искры
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 1.5 + Math.random() * 2.5
+      });
+    }
+
+    // Параметры 7 лилий в букете
+    const lilies = [
+      { tx: 0,    ty: 2.8, tz: 0,    scale: 1.25, tiltX: 0.05,  tiltZ: 0.0,   delay: 0.2 },
+      { tx: -1.8, ty: 2.1, tz: 0.8,  scale: 1.05, tiltX: 0.25,  tiltZ: 0.42,  delay: 0.45 },
+      { tx: 1.85, ty: 2.0, tz: 0.6,  scale: 1.05, tiltX: 0.2,   tiltZ: -0.45, delay: 0.55 },
+      { tx: -1.1, ty: 1.9, tz: -1.4, scale: 0.98, tiltX: -0.35, tiltZ: 0.28,  delay: 0.65 },
+      { tx: 1.25, ty: 1.85,tz: -1.3, scale: 1.0,  tiltX: -0.32, tiltZ: -0.32, delay: 0.75 },
+      { tx: -2.4, ty: 1.05,tz: -0.2, scale: 0.9,  tiltX: 0.1,   tiltZ: 0.65,  delay: 0.9 },
+      { tx: 2.45, ty: 1.1, tz: -0.1, scale: 0.92, tiltX: 0.08,  tiltZ: -0.68, delay: 1.0 }
+    ];
+
+    const baseAnchor = { x: 0, y: -4.2, z: 0 };
+
+    // Палитры для лепестков (нежные оттенки с бликами)
+    const petalPalettes = [
+      ['#ffffff', '#ffe6f0', '#ffb8d4', '#ffd9e8'],
+      ['#fff9e6', '#ffe9a8', '#fff2cc', '#ffd1dc'],
+      ['#e8f8ff', '#d4f0ff', '#ffffff', '#f5d6ff']
+    ];
+
+    function rotateVec(x, y, z, rx, rz) {
+      // Поворот вокруг X
+      let y1 = y * Math.cos(rx) - z * Math.sin(rx);
+      let z1 = y * Math.sin(rx) + z * Math.cos(rx);
+      // Поворот вокруг Z
+      let x2 = x * Math.cos(rz) - y1 * Math.sin(rz);
+      let y2 = x * Math.sin(rz) + y1 * Math.cos(rz);
+      return { x: x2, y: y2, z: z1 };
+    }
+
+    lilies.forEach((lily, lIdx) => {
+      // 1. Стебель (изогнутая кривая Безье от основания к цветку)
+      const stemSteps = 34;
+      for (let i = 0; i <= stemSteps; i++) {
+        const t = i / stemSteps;
+        const cx = lily.tx * 0.25;
+        const cy = -1.2;
+        const cz = lily.tz * 0.25;
+        const x = (1 - t) * (1 - t) * baseAnchor.x + 2 * (1 - t) * t * cx + t * t * lily.tx;
+        const y = (1 - t) * (1 - t) * baseAnchor.y + 2 * (1 - t) * t * cy + t * t * lily.ty;
+        const z = (1 - t) * (1 - t) * baseAnchor.z + 2 * (1 - t) * t * cz + t * t * lily.tz;
+
+        const greenShade = t > 0.7 ? '#7ce87c' : t > 0.35 ? '#4ec968' : '#2f8a4c';
+        addPoint(
+          x + (Math.random() - 0.5) * 0.08,
+          y,
+          z + (Math.random() - 0.5) * 0.08,
+          baseAnchor,
+          greenShade,
+          t * 0.6,
+          0.9 + t * 0.9,
+          0.9,
+          0
+        );
+      }
+
+      // 2. Листья вдоль стебля
+      const leafCount = 2;
+      for (let k = 0; k < leafCount; k++) {
+        const lt = 0.28 + k * 0.26;
+        const lx0 = lily.tx * lt * lt;
+        const ly0 = mix(baseAnchor.y, lily.ty, lt);
+        const lz0 = lily.tz * lt * lt;
+        const dirAngle = lIdx * 1.4 + k * Math.PI + 0.5;
+        for (let s = 0; s <= 12; s++) {
+          const st = s / 12;
+          const reach = st * 1.35 * lily.scale;
+          const arch = Math.sin(st * Math.PI) * 0.55 - st * 0.2;
+          const x = lx0 + Math.cos(dirAngle) * reach;
+          const y = ly0 + arch;
+          const z = lz0 + Math.sin(dirAngle) * reach;
+          addPoint(
+            x, y, z,
+            { x: lx0, y: ly0, z: lz0 },
+            st > 0.6 ? '#8ef58e' : '#3ca85c',
+            0.3 + lt * 0.6,
+            1.4 + st * 0.9,
+            0.85,
+            0
+          );
         }
       }
-    }
-    points.sort((a,b) => (a.y-b.y) || (a.x-b.x));
-  }
 
-  function drawHeart(progress) {
-    hctx.clearRect(0,0,W,H);
-    const fontSize = Math.max(9, Math.min(13, W/31));
-    hctx.font = `700 ${fontSize}px Arial, sans-serif`;
-    hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
-    hctx.shadowColor = '#ff2d79'; hctx.shadowBlur = 9;
-    const count = Math.floor(points.length * progress);
-    for (let i=0; i<count; i++) {
-      const p = points[i];
-      hctx.fillStyle = `rgba(255, ${105 + (i%4)*18}, ${155 + (i%3)*20}, .96)`;
-      hctx.fillText(p.text, p.x, p.y);
-    }
-    hctx.shadowBlur = 0;
-  }
+      // 3. Лепестки лилии (6 штук, характерный изгиб наружу)
+      const headAnchor = { x: lily.tx, y: lily.ty, z: lily.tz };
+      const palette = petalPalettes[lIdx % petalPalettes.length];
+      const petalCount = 6;
 
-  function animate(now) {
-    sctx.clearRect(0,0,W,H);
-    for (const p of stars) {
-      p.y -= p.speed;
-      if (p.y < -2) { p.y = H+2; p.x = Math.random()*W; }
-      sctx.fillStyle = `rgba(255,145,185,${p.a})`;
-      sctx.beginPath(); sctx.arc(p.x,p.y,p.r,0,Math.PI*2); sctx.fill();
-    }
-    if (started) {
-      const progress = Math.min(1, (now-startTime)/4200);
-      drawHeart(progress);
-      if (progress === 1) {
-        const pulse = 1 + Math.sin(now/650)*.012;
-        heartCanvas.style.transform = `scale(${pulse})`;
+      for (let p = 0; p < petalCount; p++) {
+        const baseAngle = (p / petalCount) * Math.PI * 2 + lIdx * 0.5;
+        const lengthSteps = 14;
+        const widthSteps = 4;
+
+        for (let u = 1; u <= lengthSteps; u++) {
+          const v = u / lengthSteps; // 0..1 от центра к кончику
+          const petalWidth = Math.sin(v * Math.PI) * 0.48 * lily.scale;
+          const flare = Math.pow(v, 1.35) * 1.45 * lily.scale;
+          const rise = Math.sin(v * Math.PI * 0.72) * 1.25 * lily.scale - Math.pow(v, 2.4) * 0.38;
+
+          for (let w = -widthSteps; w <= widthSteps; w++) {
+            if (Math.abs(w) === widthSteps && u % 2 === 0) continue; // лёгкое прореживание
+            const wt = w / widthSteps;
+            const localR = flare;
+            const localX = Math.cos(baseAngle) * localR - Math.sin(baseAngle) * (wt * petalWidth);
+            const localZ = Math.sin(baseAngle) * localR + Math.cos(baseAngle) * (wt * petalWidth);
+            const localY = rise - Math.abs(wt) * 0.08;
+
+            const rot = rotateVec(localX, localY, localZ, lily.tiltX, lily.tiltZ);
+            const px = headAnchor.x + rot.x;
+            const py = headAnchor.y + rot.y;
+            const pz = headAnchor.z + rot.z;
+
+            // Цвет ближе к центру теплее/розовее, по краям ярче и белее
+            let color = palette[Math.floor(Math.random() * palette.length)];
+            if (v < 0.25) color = '#ffe082';
+            else if (v > 0.8) color = '#ffffff';
+
+            addPoint(
+              px, py, pz,
+              headAnchor,
+              color,
+              lily.delay + v * 0.5,
+              lily.delay + 1.8 + v * 0.9,
+              0.95 + Math.abs(wt) * 0.1,
+              1
+            );
+          }
+        }
       }
-    }
-    requestAnimationFrame(animate);
-  }
 
-  button.addEventListener('click', () => {
-    if (started) return;
-    started = true; startTime = performance.now();
-    button.classList.add('hidden');
-  });
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-  resize();
-  requestAnimationFrame(animate);
-})();
-</script>
+      // 4. Тычинки в центре
+      for (let st = 0; st < 6; st++) {
+        const sa = (st / 6) * Math.PI * 2;
+        const rot = rotateVec(
+          Math.cos(sa) * 0.26 * lily.scale,
+          0.95 * lily.scale,
+          Math.sin(sa) * 0.26 * lily.scale,
+          lily.tiltX,
+          lily.tiltZ
+        );
+        addPoint(
+          headAnchor.x + rot.x,
+          headAnchor.y + rot.y,
+          headAnchor.z + rot.z,
+          headAnchor,
+          '#ffca28',
+          lily.delay + 0.6,
+          lily.delay + 2.2,
+          1.2,
+          2
+        );
+      }
+    });
+
+    // 5. Летающие вокруг буквы-блики
+    for (let i = 0; i < 65; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 2.6 + Math.random() * 2.4;
+      const y = -3.8 + Math.random() * 8.0;
+      addPoint(
+        Math.cos(a) * r,
+        y,
+        Math.sin(a) * r,
+        { x: Math.cos(a) * r * 0.5, y: y - 1.5, z: Math.sin(a) * r * 0.5 },
+        i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffd1e8' : '#b8e8ff',
+        0.5 + Math.random() * 1.5,
+        2.5 + Math.random() * 1.8,
+        0.8,
+        2
+      );
+    }
+
+    // Управление вращением (мышь / палец)
+    let userYaw = 0;
+    let isDragging = false;
+    let lastX = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      userYaw += dx * 0.008;
+    });
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    const startTime = performance.now();
+
+    function drawLily(now) {
+      const time = (now - startTime) * 0.001;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)'; // лёгкий шлейф свечения
+      ctx.fillRect(0, 0, width, height);
+
+      const angle = time * 0.445 + userYaw;
+      const cosY = Math.cos(angle);
+      const sinY = Math.sin(angle);
+      const cosP = Math.cos(CAMERA.pitch);
+      const sinP = Math.sin(CAMERA.pitch);
+
+      const growth = smoothstep(0, 3.5, time);
+      const fov = Math.min(width, height) * 0.92;
+      const cx = width * 0.5;
+      const cy = height * 0.52;
+
+      const projected = [];
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        const bloom = smoothstep(p.start, p.end, time);
+        if (bloom <= 0.01) continue;
+
+        let px = mix(p.ax, p.x, bloom);
+        let py = mix(p.ay, p.y, bloom);
+        let pz = mix(p.az, p.z, bloom);
+
+        // Лёгкое покачивание
+        if (p.material === 2) {
+          py += Math.sin(time * 1.4 + p.phase) * 0.14;
+        }
+
+        // Вращение вокруг Y
+        const rx = px * cosY - pz * sinY;
+        const rz1 = px * sinY + pz * cosY;
+
+        // Наклон камеры (pitch)
+        const ry = py * cosP - rz1 * sinP;
+        const rz = py * sinP + rz1 * cosP + CAMERA.distance;
+
+        if (rz < 1.5) continue;
+
+        const scale = fov / rz;
+        const sx = cx + rx * scale;
+        const sy = cy - ry * scale;
+
+        projected.push({
+          sx, sy, rz, scale,
+          char: p.char,
+          color: p.color,
+          bloom,
+          size: p.size,
+          material: p.material,
+          twinkle: 0.6 + 0.4 * Math.sin(time * p.twinkleSpeed + p.phase)
+        });
+      }
+
+      // Сортировка по глубине (дальние рисуются первыми)
+      projected.sort((a, b) => b.rz - a.rz);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < projected.length; i++) {
+        const d = projected[i];
+        const depthAlpha = Math.max(0.2, Math.min(1, 1.35 - d.rz / 21));
+        const alpha = depthAlpha * d.bloom * d.twinkle;
+        const fontSize = Math.max(7, Math.min(18, d.scale * 0.16 * d.size));
+
+        ctx.font = `bold ${fontSize.toFixed(1)}px "Courier New", monospace`;
+        ctx.fillStyle = d.color;
+        ctx.globalAlpha = alpha;
+
+        // Эффект блика/сияния для лепестков и искр
+        if (d.material > 0 && d.twinkle > 0.88) {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = d.color;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.fillText(d.char, d.sx, d.sy);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+
+      requestAnimationFrame(drawLily);
+    }
+
+    requestAnimationFrame(drawLily);
+  </script>
 </body>
 </html>
